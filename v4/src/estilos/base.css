@@ -1094,6 +1094,27 @@ ul.msg-erro { padding-left: 18px; }
 .fech-alerta { background: #fff4d6; color: #5c4400; border-radius: 8px; padding: 8px 12px; margin: 10px 0 0; font-size: 13px; }
 .fech-alerta ul { margin: 4px 0 0; padding-left: 18px; }
 .fech-resumo { margin-bottom: 4px; }
+/* 4.32.0: visões da tabela (Pagamento / Origem das horas) e imagem para pagamento */
+.fech-visao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.fech-visao-botoes { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--superficie-2); }
+.fech-visao-botoes button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--texto-2); padding: 6px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.fech-visao-botoes button[aria-pressed=true] { background: var(--superficie); color: var(--verde); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.fech-visao + .fech-rolagem { margin-top: 8px; }
+.fech-tabela thead tr:last-child th { position: sticky; top: 0; background: var(--superficie); z-index: 1; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--texto-2); white-space: nowrap; }
+.fech-tabela tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--superficie-2) 45%, transparent); }
+.fech-tabela td.fech-nome { white-space: nowrap; }
+.fech-tabela td.fech-nome .pilula { margin-left: 4px; font-size: 11px; }
+.fech-tabela td.fech-forte { font-weight: 700; }
+.fech-tabela td.fech-pagar { color: var(--verde); font-size: 15px; }
+.fech-tabela tfoot td { font-weight: 700; }
+.fech-tabela tfoot td.fech-pagar { font-size: 16px; }
+.fech-pagamento th:nth-child(5), .fech-pagamento td:nth-child(5), .fech-pagamento th:nth-child(9), .fech-pagamento td:nth-child(9) { border-left: 1px solid var(--linha); }
+.fech-imagem { display: block; width: 100%; margin: 10px 0 0; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; }
+@media print {
+  body.fech-imprimir * { visibility: hidden !important; }
+  body.fech-imprimir .fech-imagem { visibility: visible !important; position: fixed; left: 0; top: 0; width: 100%; margin: 0; border: 0; border-radius: 0; }
+  @page { margin: 10mm; }
+}
 /* V4: fechamento — abas Histórico e Indicadores, OBS e atalhos de ajuste (vindos do Produtividade SK) */
 .fech-grupos th { text-align: center; font-size: 11px; color: var(--texto-2); border-bottom: 0; padding-bottom: 0; }
 .fech-grupos th[colspan]:not(:empty) { border-left: 1px solid var(--linha); border-right: 1px solid var(--linha); background: var(--superficie-2); }

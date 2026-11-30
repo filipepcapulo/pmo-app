@@ -6,7 +6,9 @@
 // O cálculo vem pronto da função (remuneração decifrada lá). Os valores começam ocultos (botão Mostrar valores) e a
 // exportação PDF/Excel só sai com eles à mostra.
 // V4 4.3.0: "PDFs por consultor" — escolhe os consultores (vários) e baixa um PDF de produtividade para cada um.
-import { useMemo, useState } from 'react';
+// V4 4.32.0: a tabela abre na visão Pagamento (horas, valores e total a pagar, sem rolagem lateral); a divisão entre
+// planilha / app e OS fica na visão "Origem das horas". "Imagem para pagamento" gera um PNG do resumo para colar no e-mail.
+import { useEffect, useMemo, useState } from 'react';
 import { data } from '../api/cadastros';
 import {
   erroIntervalo, fech, hm, nomesArquivoRelatorio, pct, periodoEncerrado, planilhaFechamento, planilhaMeu, relatorioConsultor, ROTULO_CAT, rotuloRecorte, rotuloStatus, tabelaFechamento, textoTaxas, ultimosPeriodos, visiveis,
@@ -22,7 +24,9 @@ import { Popup } from '../componentes/Popup';
 import { useToast } from '../componentes/Toasts';
 import { useCarga } from '../estado/carga';
 import { useSessao } from '../estado/sessao';
+import { baixarArquivo } from '../util/csv';
 import { baixarDocumentoPdf } from '../util/documentoPdf';
+import { gerarImagemPagamento, modeloPagamento } from '../util/fechamentoImagem';
 import { baixarTabelaPdf } from '../util/tabelaPdf';
 import { baixarXlsx } from '../util/xlsx';
 
@@ -92,6 +96,8 @@ export function Fechamento() {
   const [histInicial, setHistInicial] = useState<Partial<FiltroHistorico>>({});
   const [obsDe, setObsDe] = useState<{ id: string; nome: string; texto: string } | null>(null);
   const [relatorios, setRelatorios] = useState(false);
+  const [visao, setVisao] = useState<'pagamento' | 'origem'>('pagamento');
+  const [imagem, setImagem] = useState(false);
   // intervalo personalizado (per = 0): só consulta — sem fechar, reabrir nem OBS
   const [ini, setIni] = useState(() => periodoEncerrado(periodos, dia).ini);
   const [fim, setFim] = useState(() => periodoEncerrado(periodos, dia).fim);
@@ -130,6 +136,7 @@ export function Fechamento() {
           {aba === 'fechamento' && <Botao disabled={oculto || !d} title={oculto ? 'Mostre os valores para exportar' : undefined}
             onClick={() => d && baixarTabelaPdf(nome, { titulo: `Fechamento de produtividade · ${rotulo}`, subtitulo: `${intervalo(d.periodo)} · ${d.intervalo ? 'Intervalo personalizado' : rotuloStatus(d.fechamento?.status ?? 'aberto')} · gerado em ${quando(new Date().toISOString())}`, ...tabelaFechamento(lista, d.T), destacarUltima: true })}>PDF</Botao>}
           {aba === 'fechamento' && <Botao disabled={oculto || !d} title={oculto ? 'Mostre os valores para exportar' : 'Um PDF de produtividade para cada consultor escolhido, para enviar a ele'} onClick={() => setRelatorios(true)}>PDFs por consultor</Botao>}
+          {aba === 'fechamento' && <Botao variante="primario" disabled={oculto || !d || !lista.length} title={oculto ? 'Mostre os valores para gerar a imagem' : 'Resumo por consultor em imagem, para colar no e-mail do pagamento'} onClick={() => setImagem(true)}>Imagem para pagamento</Botao>}
         </div>
       </header>
       <div className="segmentos" role="tablist" aria-label="Seções do fechamento">
@@ -173,42 +180,62 @@ export function Fechamento() {
             <ul>{d.diferencas.map(x => <li key={x.usuario_id}>{x.nome}: {hm(x.antes.min)} → {hm(x.depois.min)} · {reais(x.antes.valor, oculto)} → {reais(x.depois.valor, oculto)}</li>)}</ul>
           </div>)}
         {d.pendencias.length > 0 && <div className="fech-alerta" role="status"><strong>Pendências</strong><ul>{d.pendencias.map(p => <li key={p}>{p}</li>)}</ul></div>}
-        <div className="tabela-caixa fech-rolagem"><table className="tabela fech-tabela" aria-label="Fechamento por consultor">
-          <thead>
-            <tr className="fech-grupos"><th colSpan={3} /><th colSpan={4}>Planilha / app</th><th colSpan={3}>OS (Sankhya)</th><th />
-              <th colSpan={3}>Totais</th><th colSpan={3}>Valores</th><th colSpan={personalizado ? 1 : 2} /></tr>
-            <tr><th>Consultor</th><th>Modalidade</th><th className="dir">Valor hora</th>
+        <div className="fech-visao">
+          <div className="fech-visao-botoes" role="group" aria-label="Colunas da tabela">
+            <button type="button" aria-pressed={visao === 'pagamento'} onClick={() => setVisao('pagamento')}>Pagamento</button>
+            <button type="button" aria-pressed={visao === 'origem'} onClick={() => setVisao('origem')}>Origem das horas</button>
+          </div>
+          <small className="ajuda">{visao === 'pagamento' ? 'Horas consideradas e valor a pagar por consultor. Toque na linha para ver os atendimentos.' : 'De onde vieram as horas: planilha / app, OS do Sankhya e ajustes.'}</small>
+        </div>
+        <div className="tabela-caixa fech-rolagem"><table className={`tabela fech-tabela fech-${visao}`} aria-label="Fechamento por consultor">
+          {visao === 'pagamento' ? <thead>
+            <tr className="fech-grupos"><th /><th colSpan={3}>Horas</th><th /><th colSpan={3}>Valores</th><th colSpan={personalizado ? 1 : 2} /></tr>
+            <tr><th>Consultor</th><th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total</th>
+              <th className="dir">Valor hora</th><th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total a pagar</th>
+              <th className="dir">Meta</th>{!personalizado && <th>OBS</th>}</tr></thead>
+          : <thead>
+            <tr className="fech-grupos"><th /><th colSpan={4}>Planilha / app</th><th colSpan={3}>OS (Sankhya)</th><th /><th colSpan={3}>Totais</th></tr>
+            <tr><th>Consultor</th>
               <th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total</th><th className="dir">%</th>
               <th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total</th><th className="dir">Ajustes</th>
-              <th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total h</th><th className="dir">Normais</th><th className="dir">Extras</th>
-              <th className="dir">Valor total</th><th className="dir">Meta</th>{!personalizado && <th>OBS</th>}</tr></thead>
+              <th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total h</th></tr></thead>}
           <tbody>
             {lista.map(o => (
               <tr key={o.usuario_id} className="clicavel" tabIndex={0} onClick={() => setAberto(o.usuario_id)} onKeyDown={e => { if (e.key === 'Enter') setAberto(o.usuario_id); }}>
-                <td><strong>{o.nome}</strong></td>
-                <td>{o.reg === '—' ? <span className="pilula pilula-neutra">sem período</span> : <span className="pilula">{o.reg}</span>}</td>
-                <td className="dir">{textoTaxas(o, oculto)}</td>
-                <td className="dir">{o.p_hn ? hm(o.p_hn) : ''}</td><td className="dir">{o.p_he ? hm(o.p_he) : ''}</td><td className="dir">{hm(o.p_tot)}</td><td className="dir">{o.p_tot ? pct(o.pPlan) : ''}</td>
-                <td className="dir">{o.o_hn ? hm(o.o_hn) : ''}</td><td className="dir">{o.o_he ? hm(o.o_he) : ''}</td><td className="dir">{hm(o.o_tot)}</td>
-                <td className="dir">{o.ajN ? <span className="pilula pilula-neutra" title={`${o.ajN} ajuste(s)`}>{o.aj > 0 ? '+' : ''}{hm(o.aj)}</span> : ''}</td>
-                <td className="dir">{hm(o.t_hn)}</td><td className="dir">{o.t_he ? hm(o.t_he) : ''}</td><td className="dir"><strong>{hm(o.t_tot)}</strong></td>
-                <td className="dir">{reais(o.v_hn, oculto)}</td><td className="dir">{o.v_he ? reais(o.v_he, oculto) : ''}</td>
-                <td className="dir"><strong>{reais(o.total, oculto)}</strong>{o.minimo && <> <span className="pilula pilula-neutra" title="A soma do período não passou do valor mínimo / fixo">mínimo</span></>}</td>
-                <td className="dir">{pct(o.meta)}</td>
-                {!personalizado && <td className="fech-obs" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                  <button type="button" className={`link${obs[o.usuario_id] ? ' fech-obs-tem' : ''}`} title={obs[o.usuario_id] || 'Sem OBS de bonificação / meta'}
-                    aria-label={`OBS de ${o.nome}`} onClick={() => setObsDe({ id: o.usuario_id, nome: o.nome, texto: obs[o.usuario_id] ?? '' })}>{obs[o.usuario_id] ? '✎ OBS' : '+ OBS'}</button></td>}
+                <td className="fech-nome"><strong>{o.nome}</strong> {o.reg === '—' ? <span className="pilula pilula-neutra" title="Sem período de remuneração que alcance o período">sem período</span> : <span className="pilula">{o.reg}</span>}
+                  {o.ajN > 0 && visao === 'pagamento' && <> <span className="pilula pilula-neutra" title={`${o.ajN} ajuste(s) de horas`}>ajuste {o.aj > 0 ? '+' : ''}{hm(o.aj)}</span></>}</td>
+                {visao === 'pagamento' ? <>
+                  <td className="dir">{hm(o.t_hn)}</td><td className="dir">{o.t_he ? hm(o.t_he) : ''}</td><td className="dir fech-forte">{hm(o.t_tot)}</td>
+                  <td className="dir">{textoTaxas(o, oculto)}</td>
+                  <td className="dir">{reais(o.v_hn, oculto)}</td><td className="dir">{o.v_he ? reais(o.v_he, oculto) : ''}</td>
+                  <td className="dir fech-forte fech-pagar">{reais(o.total, oculto)}{o.minimo && <> <span className="pilula pilula-neutra" title="A soma do período não passou do valor mínimo / fixo">mínimo</span></>}</td>
+                  <td className="dir">{pct(o.meta)}</td>
+                  {!personalizado && <td className="fech-obs" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                    <button type="button" className={`link${obs[o.usuario_id] ? ' fech-obs-tem' : ''}`} title={obs[o.usuario_id] || 'Sem OBS de bonificação / meta'}
+                      aria-label={`OBS de ${o.nome}`} onClick={() => setObsDe({ id: o.usuario_id, nome: o.nome, texto: obs[o.usuario_id] ?? '' })}>{obs[o.usuario_id] ? '✎ OBS' : '+ OBS'}</button></td>}
+                </> : <>
+                  <td className="dir">{o.p_hn ? hm(o.p_hn) : ''}</td><td className="dir">{o.p_he ? hm(o.p_he) : ''}</td><td className="dir">{hm(o.p_tot)}</td><td className="dir">{o.p_tot ? pct(o.pPlan) : ''}</td>
+                  <td className="dir">{o.o_hn ? hm(o.o_hn) : ''}</td><td className="dir">{o.o_he ? hm(o.o_he) : ''}</td><td className="dir">{hm(o.o_tot)}</td>
+                  <td className="dir">{o.ajN ? <span className="pilula pilula-neutra" title={`${o.ajN} ajuste(s)`}>{o.aj > 0 ? '+' : ''}{hm(o.aj)}</span> : ''}</td>
+                  <td className="dir">{hm(o.t_hn)}</td><td className="dir">{o.t_he ? hm(o.t_he) : ''}</td><td className="dir fech-forte">{hm(o.t_tot)}</td>
+                </>}
               </tr>))}
-            {lista.length === 0 && <tr><td colSpan={19} className="ajuda">Nenhum consultor com horas neste período.</td></tr>}
+            {lista.length === 0 && <tr><td colSpan={12} className="ajuda">Nenhum consultor com horas neste período.</td></tr>}
           </tbody>
-          {lista.length > 0 && <tfoot><tr><td colSpan={3}><strong>Total</strong></td>
-            <td className="dir">{hm(d.T.p_hn ?? 0)}</td><td className="dir">{hm(d.T.p_he ?? 0)}</td><td className="dir">{hm(d.T.p_tot)}</td><td className="dir">{pct(d.T.pPlan)}</td>
-            <td className="dir">{hm(d.T.o_hn ?? 0)}</td><td className="dir">{hm(d.T.o_he ?? 0)}</td><td className="dir">{hm(d.T.o_tot)}</td>
-            <td className="dir">{d.T.ajN ? hm(d.T.aj) : ''}</td><td className="dir">{hm(d.T.t_hn)}</td><td className="dir">{hm(d.T.t_he)}</td><td className="dir"><strong>{hm(d.T.t_tot)}</strong></td>
-            <td className="dir">{reais(d.T.v_hn, oculto)}</td><td className="dir">{reais(d.T.v_he, oculto)}</td><td className="dir"><strong>{reais(d.T.total, oculto)}</strong></td><td className="dir">{pct(d.T.meta)}</td>{!personalizado && <td />}</tr></tfoot>}
+          {lista.length > 0 && <tfoot><tr><td><strong>Total</strong> <small className="ajuda">{lista.length} consultor{lista.length === 1 ? '' : 'es'}</small></td>
+            {visao === 'pagamento' ? <>
+              <td className="dir">{hm(d.T.t_hn)}</td><td className="dir">{hm(d.T.t_he)}</td><td className="dir fech-forte">{hm(d.T.t_tot)}</td><td />
+              <td className="dir">{reais(d.T.v_hn, oculto)}</td><td className="dir">{reais(d.T.v_he, oculto)}</td><td className="dir fech-forte fech-pagar">{reais(d.T.total, oculto)}</td>
+              <td className="dir">{pct(d.T.meta)}</td>{!personalizado && <td />}
+            </> : <>
+              <td className="dir">{hm(d.T.p_hn ?? 0)}</td><td className="dir">{hm(d.T.p_he ?? 0)}</td><td className="dir">{hm(d.T.p_tot)}</td><td className="dir">{pct(d.T.pPlan)}</td>
+              <td className="dir">{hm(d.T.o_hn ?? 0)}</td><td className="dir">{hm(d.T.o_he ?? 0)}</td><td className="dir">{hm(d.T.o_tot)}</td>
+              <td className="dir">{d.T.ajN ? hm(d.T.aj) : ''}</td><td className="dir">{hm(d.T.t_hn)}</td><td className="dir">{hm(d.T.t_he)}</td><td className="dir fech-forte">{hm(d.T.t_tot)}</td>
+            </>}</tr></tfoot>}
         </table></div>
-        <p className="ajuda">Valor = horas normais × valor hora (planilha e app no valor hora interno, quando houver) + extras × 2 × valor hora. CLT: extra é o que passa das 18h; PJ e COOP não têm extra.
+        <p className="ajuda">Valor = horas normais × valor hora (planilha e app no valor hora interno, quando houver) + extras × 2 × valor hora. CLT: é extra o que passa das 18h e todo o dia trabalhado em sábado, domingo ou feriado; PJ e COOP não têm extra.
           O total nunca fica abaixo do mínimo (fixo). Meta = horas ÷ meta de horas de cada consultor.</p>
+        {imagem && <ImagemPagamento dados={d} semHoras={semHoras} aoFechar={() => setImagem(false)} />}
         {relatorios && recorte && <RelatoriosConsultores esc={esc} dados={d} recorte={recorte} aoFechar={() => setRelatorios(false)} />}
         {aberto && recorte && <DetalheConsultor esc={esc} dados={d} recorte={recorte} consultor={aberto} oculto={oculto} aoFechar={() => setAberto(null)} aoMudar={c.recarregar} />}
         {obsDe && (
@@ -221,6 +248,54 @@ export function Fechamento() {
           </Popup>)}
       </>}
     </div>
+  );
+}
+
+/** Resumo do período em imagem (PNG), para colar no e-mail do pagamento: copiar, baixar ou imprimir. */
+function ImagemPagamento({ dados, semHoras, aoFechar }: { dados: FechamentoPeriodo; semHoras: boolean; aoFechar: () => void }) {
+  const avisar = useToast();
+  const [comObs, setComObs] = useState(true);
+  const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const f = dados.fechamento;
+  const situacao = dados.intervalo ? 'Intervalo personalizado' : f?.status === 'fechado' ? `Fechado em ${quando(f.fechado_em)}` : 'Prévia: período ainda não fechado';
+  const lista = useMemo(() => visiveis(dados.lista, semHoras), [dados, semHoras]);
+  const temObs = lista.some(o => dados.obs?.[o.usuario_id]);
+  const modelo = useMemo(() => modeloPagamento(lista, dados.T, dados.periodo, { situacao, geradoEm: quando(new Date().toISOString()), obs: comObs ? dados.obs : {}, intervalo: dados.intervalo }),
+    [lista, dados, situacao, comObs]);
+  useEffect(() => {
+    let vivo = true;
+    setImg(null);
+    gerarImagemPagamento(modelo).then(i => { if (vivo) setImg(i); }).catch(e => { if (vivo) setErro((e as Error).message); });
+    return () => { vivo = false; };
+  }, [modelo]);
+  const rotulo = rotuloRecorte(dados.periodo, dados.intervalo);
+  const nome = `Produtividade ${rotulo}.png`;
+  const podeCopiar = typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
+  const copiar = async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': img!.blob })]); avisar('Imagem copiada: cole no e-mail.', 'ok'); }
+    catch { avisar('Não deu para copiar: baixe a imagem.', 'erro'); }
+  };
+  // imprime só a imagem: o resto da tela some pela regra de impressão de `body.fech-imprimir` (base.css)
+  const imprimir = () => {
+    const limpar = () => { document.body.classList.remove('fech-imprimir'); window.removeEventListener('afterprint', limpar); };
+    document.body.classList.add('fech-imprimir');
+    window.addEventListener('afterprint', limpar);
+    window.print();
+  };
+  return (
+    <Popup aberto titulo={`Imagem para pagamento · ${rotulo}`} aoFechar={aoFechar} largura={1040}
+      rodape={<><Botao onClick={aoFechar}>Fechar</Botao>
+        <Botao disabled={!img} onClick={imprimir}>Imprimir</Botao>
+        <Botao variante={podeCopiar ? undefined : 'primario'} disabled={!img} onClick={() => baixarArquivo(nome, img!.blob)}>Baixar PNG</Botao>
+        {podeCopiar && <Botao variante="primario" disabled={!img} onClick={copiar}>Copiar imagem</Botao>}</>}>
+      <p className="ajuda">Resumo por consultor com o total a pagar, sempre em fundo claro. Copie e cole no corpo do e-mail, ou baixe o PNG. Traz os consultores que estão na lista da tela.</p>
+      {f?.status !== 'fechado' && !dados.intervalo && <div className="fech-alerta" role="status">O período ainda não foi fechado: a imagem sai marcada como <strong>prévia</strong>. Feche o período antes de mandar para pagamento.</div>}
+      {temObs && <label className="ajuda fin-marcar"><input type="checkbox" checked={comObs} onChange={e => setComObs(e.target.checked)} /> Incluir a OBS de bonificação / meta</label>}
+      {erro && <p className="msg-erro" role="alert">{erro}</p>}
+      {!img && !erro && <p className="ajuda"><span className="giro" /> Gerando…</p>}
+      {img && <img className="fech-imagem" src={img.url} alt={`Resumo do fechamento ${rotulo} por consultor, com o total a pagar`} data-testid="fech-imagem" />}
+    </Popup>
   );
 }
 

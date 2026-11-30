@@ -30,7 +30,8 @@ O cálculo é feito no servidor: horas dos apontamentos do PMO × remuneração 
 
 - **Horas**: vêm dos apontamentos (OS do Sankhya OM e apontamentos do app). Na tela, os do app aparecem como **Planilha**.
 - **Vigência**: vale o período de remuneração do consultor que cobre a data do atendimento. Se houve reajuste no meio do período, cada atendimento usa o valor da sua data.
-- **CLT**: o trecho do atendimento depois das 18:00 é hora extra, paga em dobro.
+- **CLT**: o trecho do atendimento depois das 18:00 é hora extra, paga em dobro. Em **sábado, domingo e feriado** o atendimento inteiro é hora extra.
+- **Feriado**: é o dia que tem agenda "Feriado …" na Agenda da equipe. Vale para todos os consultores; quando todas as agendas do dia são de feriado **municipal**, vale só para quem tem a agenda. Períodos importados do Produtividade SK não mudam.
 - **PJ e COOP**: não têm hora extra; toda hora conta como normal.
 - **Valor hora interno**: atendimentos de planilha usam o valor hora interno quando ele está cadastrado, conforme a regra do período de remuneração (todas as horas de planilha, ou só as de cliente "Interno").
 - **Valor mínimo / fixo**: se a soma do período não passa do fixo, o consultor recebe o fixo, e a linha ganha a marca **mínimo**.
@@ -44,19 +45,28 @@ A tela tem três abas: **Fechamento** (esta seção), **Histórico** (seção 10
 
 No alto ficam os totais: **Horas no período**, **Horas extras**, **Planilha / app** (com o percentual do total), **OS (Sankhya)**, **Valor total**, **Meta da equipe** e **Ajustes** (quantidade e saldo de horas ajustadas; **ver ajustes** abre o Histórico só com os ajustados).
 
-A tabela tem uma linha por consultor e o total no rodapé:
+A tabela tem uma linha por consultor e o total no rodapé. Acima dela, dois botões escolhem as colunas:
+
+**Pagamento** (a tela abre nela): o que é preciso para pagar, sem rolagem lateral.
 
 | Coluna | Significado |
 | --- | --- |
-| **Modalidade** | CLT, PJ ou COOP. **sem período** = não há remuneração que alcance o período |
+| **Consultor** | Nome e modalidade (CLT, PJ ou COOP). **sem período** = não há remuneração que alcance o período. **ajuste** mostra o saldo de horas ajustadas manualmente |
+| **Horas** (Normais, Extras, Total) | Horas consideradas |
 | **Valor hora** | Os valores hora aplicados nas horas normais ("int." marca o valor interno) |
+| **Valores** (Normais, Extras) | Valores em reais |
+| **Total a pagar** | Valor do período; **mínimo** marca quem recebe o valor mínimo / fixo |
+| **Meta** | Percentual da meta de horas |
+| **OBS** | Observação de bonificação / meta do consultor naquele período. **+ OBS** grava; **✎ OBS** mostra que já existe (o texto aparece ao passar o mouse e sai no Excel e na imagem). Fica guardada cifrada no cofre; texto vazio apaga |
+
+**Origem das horas**: de onde vieram as horas.
+
+| Coluna | Significado |
+| --- | --- |
 | **Planilha / app** | Horas normais, extras, total e o percentual que a planilha (ou o apontamento do app) representa no total do consultor |
 | **OS (Sankhya)** | Horas normais, extras e total das OS |
 | **Ajustes** | Saldo de horas ajustadas manualmente |
-| **Normais**, **Extras**, **Total h** | Horas consideradas |
-| **Valor normais**, **Valor extras**, **Valor total** | Valores em reais |
-| **Meta** | Percentual da meta de horas |
-| **OBS** | Observação de bonificação / meta do consultor naquele período. **+ OBS** grava; **✎ OBS** mostra que já existe (o texto aparece ao passar o mouse e sai no Excel). Fica guardada cifrada no cofre; texto vazio apaga |
+| **Totais** | Horas normais, extras e total |
 
 Toque na linha de um consultor para abrir o detalhe.
 
@@ -111,7 +121,9 @@ No formulário do ajuste há dois atalhos: **Descontar 50% (apontamento retroati
 
 ## 8. Exportar e períodos importados
 
-**Excel** e **PDF** só ficam liberados depois de **Mostrar valores**. Os dois saem com os consultores que estão na lista (respeitam **Mostrar sem horas**) e a linha de total.
+**Excel**, **PDF** e **Imagem para pagamento** só ficam liberados depois de **Mostrar valores**. Saem com os consultores que estão na lista (respeitam **Mostrar sem horas**) e a linha de total.
+
+- **Imagem para pagamento**: o resumo do período em uma imagem, para mandar por e-mail a quem paga. Uma linha por consultor com regime, horas normais, extras, total de horas, valor hora, valores e **Total a pagar**, mais o total geral. Toque em **Copiar imagem** e cole no corpo do e-mail, em **Baixar PNG** para anexar ou em **Imprimir**. A imagem sai sempre em fundo claro. Com o período ainda aberto ela vem marcada como **prévia**: feche o período antes de enviar. Desmarque **Incluir a OBS de bonificação / meta** para deixar a OBS de fora.
 
 - **Excel**: horas em número decimal (planilha e OS separadas em normais e extras), valor hora, valor hora interno, fixo, meta, valores, a coluna "Pago pelo mínimo" e a OBS.
 - **PDF**: a mesma tabela da tela, com o período, a situação e a data em que foi gerado.

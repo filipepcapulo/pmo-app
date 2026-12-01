@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  descontoRetroativo, erroIntervalo, filtrarHistorico, hm, minutosDe, NAO_CONSIDERAR, obsAjusteValida, pct, periodoDaChave, periodoDe, periodoEncerrado, planilhaFechamento, planilhaHistorico, planilhaIndicadores, planilhaMeu, resumoIndicadores, rotuloStatus, tabelaFechamento, textoTaxas, totaisHistorico, ultimosPeriodos, visiveis,
+  descontoRetroativo, erroIntervalo, filtrarConsultores, filtrarHistorico, hm, minutosDe, NAO_CONSIDERAR, obsAjusteValida, pct, periodoDaChave, periodoDe, periodoEncerrado, planilhaFechamento, planilhaHistorico, planilhaIndicadores, planilhaMeu, resumoIndicadores, rotuloStatus, tabelaFechamento, textoTaxas, totaisDe, totaisHistorico, ultimosPeriodos, visiveis,
   type Indicadores, type LinhaFech, type ResumoFech, type TotaisFech,
 } from './fechamentoFin';
 import { textoLog } from './financeiro';
@@ -108,5 +108,30 @@ describe('fechamento de produtividade (F4)', () => {
     expect(textoLog({ em: '', quem: 'Filipe', acao: 'fechamento.fechar', alvo: null, registro: '202611' })).toBe('Fechou o período 11/2026');
     expect(textoLog({ em: '', quem: 'Ana', acao: 'fechamento.ver_meu', alvo: 'Ana', registro: '202611' })).toBe('Viu o próprio fechamento 11/2026');
     expect(textoLog({ em: '', quem: 'Filipe', acao: 'ajuste.salvar', alvo: 'Ana', registro: 'x' })).toBe('Ajustou horas de Ana');
+  });
+});
+
+describe('filtro de consultores do fechamento (4.33.0)', () => {
+  const ana = o({});
+  const bia = o({ usuario_id: 'b', nome: 'Bia', reg: 'CLT', p_hn: 120, p_he: 30, p_tot: 150, o_hn: 300, o_he: 60, o_tot: 360, t_hn: 420, t_he: 90, t_tot: 510,
+    v_hn: 700, v_he: 300, soma: 1000, total: 2000, minimo: true, fixo: 2000, aj: -30, ajN: 1, metaH: 100, bp: 360 });
+  const bpms = o({ usuario_id: 'c', nome: 'BPMS', reg: '—', metaH: 0, t_tot: 960, t_hn: 960, o_hn: 960, o_tot: 960, v_hn: 0, soma: 0, total: 0, outras: 960 });
+  const todos = [ana, bia, bpms];
+  it('Exibir mostra só os marcados; Ocultar, todos menos os marcados; nada marcado = todos', () => {
+    expect(filtrarConsultores(todos, []).map(x => x.nome)).toEqual(['Ana', 'Bia', 'BPMS']);
+    expect(filtrarConsultores(todos, ['a', 'b']).map(x => x.nome)).toEqual(['Ana', 'Bia']);
+    expect(filtrarConsultores(todos, ['!', 'c']).map(x => x.nome)).toEqual(['Ana', 'Bia']);
+    expect(filtrarConsultores(todos, ['!']).length).toBe(3);
+  });
+  it('totais da lista filtrada com a mesma conta da função financeiro', () => {
+    const t = totaisDe([ana, bia]);
+    expect([t.t_hn, t.t_he, t.t_tot, t.p_tot, t.o_tot, t.aj, t.ajN]).toEqual([1020, 90, 1110, 150, 960, -30, 1]);
+    expect([t.v_hn, t.v_he, t.total, t.bp, t.outras]).toEqual([1700, 300, 3000, 360, 0]);
+    expect(t.pPlan).toBeCloseTo(150 / 1110);
+    expect(t.meta).toBeCloseTo((600 + 510) / 60 / (154 + 100));
+    // sem período de remuneração ("—") ou sem meta não entra na meta da equipe
+    expect(totaisDe([ana, bpms]).meta).toBeCloseTo(10 / 154);
+    expect(totaisDe([]).meta).toBeNull();
+    expect(totaisDe([]).pPlan).toBe(0);
   });
 });

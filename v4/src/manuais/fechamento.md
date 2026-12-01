@@ -21,6 +21,7 @@ O fechamento é sempre do dia **21 ao dia 20**. A tela abre no último período 
 1. Em **Período**, escolha um dos últimos 24 períodos. O campo mostra o nome do período e as datas.
 2. Ao lado aparece a situação: **Aberto** (nunca fechado), **Fechado** ou **Reaberto**. Com o período fechado, parar o mouse sobre a situação mostra quando e por quem.
 3. Marque **Mostrar sem horas** para incluir consultores sem horas no período. Sem a marca, a lista traz quem tem horas ou tem valor fixo.
+4. Use o filtro **Consultores** para escolher quem aparece: em **Exibir**, marque só quem deve entrar; em **Ocultar**, marque quem deve sair (ex.: um usuário interno ou quem é pago à parte). Os indicadores, a linha de total, o Excel, o PDF e a **Imagem para pagamento** passam a considerar só os consultores da lista, e a tela avisa que o filtro está ligado. **Limpar filtro** volta a mostrar todos. O filtro fica lembrado neste aparelho para os próximos períodos. Ele não muda o fechamento: **Fechar período** grava sempre todos os consultores.
 
 Os valores em reais começam ocultos ("R$ •••"). Toque em **Mostrar valores** quando estiver em um lugar reservado e em **Ocultar valores** ao terminar. As horas aparecem sempre.
 
@@ -121,7 +122,7 @@ No formulário do ajuste há dois atalhos: **Descontar 50% (apontamento retroati
 
 ## 8. Exportar e períodos importados
 
-**Excel**, **PDF** e **Imagem para pagamento** só ficam liberados depois de **Mostrar valores**. Saem com os consultores que estão na lista (respeitam **Mostrar sem horas**) e a linha de total.
+**Excel**, **PDF** e **Imagem para pagamento** só ficam liberados depois de **Mostrar valores**. Saem com os consultores que estão na lista (respeitam **Mostrar sem horas** e o filtro **Consultores**) e a linha de total, somada só com eles.
 
 - **Imagem para pagamento**: o resumo do período em uma imagem, para mandar por e-mail a quem paga. Uma linha por consultor com regime, horas normais, extras, total de horas, valor hora, valores e **Total a pagar**, mais o total geral. Toque em **Copiar imagem** e cole no corpo do e-mail, em **Baixar PNG** para anexar ou em **Imprimir**. A imagem sai sempre em fundo claro. Com o período ainda aberto ela vem marcada como **prévia**: feche o período antes de enviar. Desmarque **Incluir a OBS de bonificação / meta** para deixar a OBS de fora.
 

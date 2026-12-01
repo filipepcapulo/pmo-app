@@ -6,7 +6,7 @@ import { reais } from './financeiro';
 import { traduzirErro } from './mensagens';
 import type { DocumentoPdf, TabelaDoc } from '../util/documentoPdf';
 import type { Planilha } from '../util/xlsx';
-import { passaEm } from '../util/selecao';
+import { passa, passaEm } from '../util/selecao';
 
 export interface Periodo { key: number; label: string; ini: string; fim: string }
 export interface Taxa { vh: number; int: boolean; min: number }
@@ -123,6 +123,21 @@ export const ROTULO_CAT = { prod: 'Produtiva', com: 'Apoio comercial', int: 'Int
 
 /** Quem aparece na lista: com horas ou com fixo (como no legado); `semHoras` mostra todos. */
 export const visiveis = (lista: ResumoFech[], semHoras: boolean) => (semHoras ? lista : lista.filter(o => o.t_tot > 0 || o.fixo > 0));
+
+/** 4.33.0: filtro Consultores da tela de Fechamento (Exibir/Ocultar, util/selecao). Nada marcado = todos. */
+export const filtrarConsultores = (lista: ResumoFech[], sel: readonly string[]) => lista.filter(o => passa(sel, o.usuario_id));
+
+/** Totais de uma lista de consultores, com a mesma conta da função `financeiro` (_compartilhado/fin_calculo.ts):
+ *  soma das colunas; meta = horas ÷ meta de horas de quem tem horas, meta e período de remuneração; pPlan = planilha ÷ total. */
+export function totaisDe(lista: ResumoFech[]): TotaisFech {
+  const T: TotaisFech = { p_hn: 0, p_he: 0, p_tot: 0, o_hn: 0, o_he: 0, o_tot: 0, aj: 0, ajN: 0, t_hn: 0, t_he: 0, t_tot: 0, v_hn: 0, v_he: 0, total: 0, bp: 0, outras: 0, meta: null, pPlan: 0 };
+  const somar = ['p_hn', 'p_he', 'p_tot', 'o_hn', 'o_he', 'o_tot', 'aj', 'ajN', 't_hn', 't_he', 't_tot', 'v_hn', 'v_he', 'total', 'bp', 'outras'] as const;
+  for (const o of lista) for (const k of somar) T[k] = (T[k] ?? 0) + (o[k] ?? 0);
+  const comMeta = lista.filter(o => o.t_tot > 0 && o.metaH && o.reg !== '—');
+  T.meta = comMeta.length ? comMeta.reduce((a, o) => a + o.t_tot / 60, 0) / comMeta.reduce((a, o) => a + o.metaH, 0) : null;
+  T.pPlan = T.t_tot ? T.p_tot / T.t_tot : 0;
+  return T;
+}
 
 // ---------------------------------------------------------------- exportação
 const h = (min: number) => Math.round(min / 60 * 100) / 100;

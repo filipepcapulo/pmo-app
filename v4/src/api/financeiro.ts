@@ -5,10 +5,12 @@
 import { rpc, sb, FalhaApi } from './cliente';
 import { traduzirErro } from './mensagens';
 
-export type PapelFin = 'dono' | 'fechamento' | 'rentabilidade';
+export type PapelFin = 'dono' | 'fechamento' | 'rentabilidade' | 'fechamento_consulta';
 export const PAPEIS_FIN: { valor: PapelFin; rotulo: string; ajuda: string }[] = [
   { valor: 'dono', rotulo: 'Dono', ajuda: 'Vê e edita tudo e decide quem entra' },
   { valor: 'fechamento', rotulo: 'Fechamento', ajuda: 'Vê a remuneração e fecha a produtividade do período' },
+  // 0122: só olha o que já foi fechado; não vê remuneração, atendimentos nem período aberto, e não altera nada
+  { valor: 'fechamento_consulta', rotulo: 'Consulta do fechamento', ajuda: 'Só vê os valores dos períodos já fechados na tela de Fechamento; não fecha, não reabre e não altera nada' },
   { valor: 'rentabilidade', rotulo: 'Rentabilidade', ajuda: 'Vê receita, custo e margem de clientes, projetos e demandas e informa o valor/hora dos pedidos' },
 ];
 export const rotuloPapel = (p: string) => PAPEIS_FIN.find(x => x.valor === p)?.rotulo ?? p;

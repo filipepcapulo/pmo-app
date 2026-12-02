@@ -20,12 +20,14 @@ Cada autorizado recebe um ou mais papéis:
 | --- | --- |
 | **Dono** | Vê e edita tudo e decide quem entra: concede e revoga acessos, cadastra a remuneração, faz o fechamento e vê a rentabilidade |
 | **Fechamento** | Vê a remuneração (só consulta) e trabalha em **Financeiro › Fechamento de produtividade**: ajusta horas, fecha e reabre o período |
+| **Consulta do fechamento** | Só vê, na tela **Fechamento de produtividade**, os valores dos períodos já fechados. Não vê remuneração, atendimentos nem período aberto, e não fecha, não reabre e não altera nada |
 | **Rentabilidade** | Vê receita, custo e margem na aba **Rentabilidade** das fichas de Cliente, Projeto e Demanda e informa o valor/hora dos pedidos de horas |
 
 O que cada papel encontra nesta tela:
 
 - **Dono**: as abas **Remuneração** e **Acessos**.
 - **Fechamento**: só a aba **Remuneração**, sem os botões de edição.
+- **Consulta do fechamento** (sozinho): o módulo Acessos e Remuneração nem aparece no menu; a pessoa usa só **Fechamento de produtividade**, em modo consulta.
 - **Rentabilidade** (sozinho): nenhuma aba, apenas uma mensagem sobre o papel. O trabalho desse papel é feito nas fichas de Cliente, Projeto e Demanda.
 
 O papel Fechamento sozinho não vê valor de pedido nem margem. O papel Rentabilidade sozinho não vê a remuneração de ninguém.

@@ -46,7 +46,8 @@ export function Financeiro() {
       </div>
       {aba === 'remuneracao' && veRem && <Remuneracao oculto={oculto} />}
       {aba === 'acessos' && dono && <AcessosCofre />}
-      {!veRem && !dono && <p className="ajuda">Seu papel ({papeis.map(rotuloPapel).join(', ')}) dará acesso à rentabilidade dos projetos quando ela chegar ao app.</p>}
+      {!veRem && !dono && papeis.every(x => x === 'fechamento_consulta') && <p className="ajuda">Seu papel (Consulta do fechamento) dá acesso só aos períodos já fechados, em <a href="#/fechamento">Fechamento de produtividade</a>.</p>}
+      {!veRem && !dono && papeis.some(x => x !== 'fechamento_consulta') && <p className="ajuda">Seu papel ({papeis.map(rotuloPapel).join(', ')}) dará acesso à rentabilidade dos projetos quando ela chegar ao app.</p>}
     </div>
   );
 }

@@ -58,6 +58,10 @@ describe('rotas', () => {
     expect(ve(['fechamento'])).toContain('fechamento');
     expect(ve(['dono'])).toContain('fechamento');
     expect(modulosVisiveis(['portfolio.ver', 'permissao.editar']).some(m => m.id === 'fechamento')).toBe(false);
+    // 0122: o papel de consulta abre o Fechamento (só o que já foi fechado) e nada mais do cofre
+    expect(ve(['fechamento_consulta'])).toContain('fechamento');
+    expect(ve(['fechamento_consulta'])).not.toContain('financeiro');
+    expect(ve(['fechamento_consulta'])).not.toContain('rentabilidade-geral');
     expect(ve([])).toContain('meu-fechamento');
     expect(lerRota('meu-fechamento')).toMatchObject({ tipo: 'modulo', modulo: { id: 'meu-fechamento' } });
   });

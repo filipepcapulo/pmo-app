@@ -10,10 +10,12 @@
 // planilha / app e OS fica na visão "Origem das horas". "Imagem para pagamento" gera um PNG do resumo para colar no e-mail.
 // V4 4.33.0: filtro Consultores (Exibir/Ocultar, lembrado no aparelho): escolhe quem aparece na tabela, nos totais, no Excel, no PDF
 // e na imagem para pagamento. Não muda o que é gravado ao fechar o período (o fechamento continua sendo de todos).
-import { useEffect, useMemo, useState } from 'react';
+// V4 4.34.0 (0122): papel `fechamento_consulta` — a mesma tela em modo consulta: só os períodos JÁ FECHADOS (o valor gravado no
+// fechamento, não o cálculo ao vivo), sem Histórico, Indicadores, intervalo, atendimentos, ajustes, OBS editável, fechar nem reabrir.
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { data } from '../api/cadastros';
 import {
-  erroIntervalo, fech, filtrarConsultores, hm, nomesArquivoRelatorio, pct, periodoEncerrado, planilhaFechamento, planilhaMeu, relatorioConsultor, ROTULO_CAT, rotuloRecorte, rotuloStatus, tabelaFechamento, textoTaxas, totaisDe, ultimosPeriodos, visiveis,
+  acessoFechamento, erroIntervalo, fech, filtrarConsultores, hm, nomesArquivoRelatorio, pct, periodoEncerrado, planilhaFechamento, planilhaMeu, relatorioConsultor, ROTULO_CAT, rotuloRecorte, rotuloStatus, tabelaFechamento, textoTaxas, totaisDe, ultimosPeriodos, visiveis,
   type FechamentoPeriodo, type FiltroHistorico, type LinhaFech, type Periodo, type Recorte, type ResumoFech, type ResumoFechado, type TotaisFech,
 } from '../api/fechamentoFin';
 import { reais } from '../api/financeiro';
@@ -90,7 +92,9 @@ export function Fechamento() {
   const { eu } = useSessao();
   const esc = eu!.escritorio_id!;
   const papeis = eu!.fin ?? [];
-  const pode = papeis.includes('dono') || papeis.includes('fechamento');
+  const acesso = acessoFechamento(papeis);
+  const pode = acesso === 'completo';
+  const consulta = acesso === 'consulta';
   const avisar = useToast();
   const dia = hoje();
   const periodos = useMemo(() => ultimosPeriodos(dia), [dia]);
@@ -111,13 +115,20 @@ export function Fechamento() {
   const [fim, setFim] = useState(() => periodoEncerrado(periodos, dia).fim);
   const erroInt = per === 0 ? erroIntervalo(ini, fim) : null;
   const recorte: Recorte | null = per !== 0 ? { periodo: per } : erroInt ? null : { ini, fim };
-  const c = useCarga(() => (pode && recorte ? fech.recorte(esc, recorte) : Promise.resolve(null)), [esc, per, ini, fim, pode]);
+  const c = useCarga(() => (consulta ? (per ? fech.fechado(esc, per) : Promise.resolve(null)) : pode && recorte ? fech.recorte(esc, recorte) : Promise.resolve(null)),
+    [esc, per, ini, fim, pode, consulta]);
+  // consulta: se o período escolhido não está fechado, vai para o último fechado
+  const fechados = c.dados?.fechados;
+  const semFechamento = consulta && !!c.dados && !c.dados.fechamento;
+  useEffect(() => {
+    if (semFechamento && fechados?.length && !fechados.some(p => p.key === per)) setPer(fechados[0].key);
+  }, [semFechamento, fechados, per]);
   const filtrando = !semSelecao(filtro.consultor);
   const lista = useMemo(() => (c.dados ? filtrarConsultores(visiveis(c.dados.lista, semHoras), filtro.consultor) : []), [c.dados, semHoras, filtro.consultor]);
   // com o filtro, os totais são só dos consultores na lista; sem ele, os do período (como a função devolve)
   const T: TotaisFech | null = useMemo(() => (c.dados ? (filtrando ? totaisDe(lista) : c.dados.T) : null), [c.dados, filtrando, lista]);
-  if (!pode || semAcesso(c.erro)) {
-    return <div className="pagina"><div className="vazio-tela"><h2>Sem acesso</h2><p>O fechamento de produtividade é só para quem tem o papel Dono ou Fechamento no cofre financeiro. Para ver o seu, use <a href="#/meu-fechamento">Meu fechamento</a>.</p></div></div>;
+  if ((!pode && !consulta) || semAcesso(c.erro)) {
+    return <div className="pagina"><div className="vazio-tela"><h2>Sem acesso</h2><p>O fechamento de produtividade é só para quem tem o papel Dono, Fechamento ou Consulta do fechamento no cofre financeiro. Para ver o seu, use <a href="#/meu-fechamento">Meu fechamento</a>.</p></div></div>;
   }
   const d = c.dados;
   const fechado = d?.fechamento?.status === 'fechado';
@@ -140,42 +151,46 @@ export function Fechamento() {
     <div className="pagina">
       <header className="pagina-topo">
         <div><h1>Fechamento de produtividade</h1>
-          <p className="ajuda">Período de 21 a 20. Horas dos apontamentos do PMO × remuneração vigente na data de cada atendimento. Cada consulta fica registrada no cofre.</p></div>
+          {consulta ? <p className="ajuda" data-testid="fech-consulta">Consulta dos períodos já fechados (21 a 20): os valores são os gravados no fechamento. Cada consulta fica registrada no cofre.</p>
+            : <p className="ajuda">Período de 21 a 20. Horas dos apontamentos do PMO × remuneração vigente na data de cada atendimento. Cada consulta fica registrada no cofre.</p>}</div>
         <div className="fech-acoes">
           <Botao onClick={() => setOculto(!oculto)} aria-pressed={!oculto}>{oculto ? 'Mostrar valores' : 'Ocultar valores'}</Botao>
-          {aba === 'fechamento' && <Botao disabled={oculto || !d} title={oculto ? 'Mostre os valores para exportar' : undefined} onClick={() => d && T && baixarXlsx(nome, planilhaFechamento(lista, T, obs))}>Excel</Botao>}
-          {aba === 'fechamento' && <Botao disabled={oculto || !d} title={oculto ? 'Mostre os valores para exportar' : undefined}
+          {aba === 'fechamento' && <Botao disabled={oculto || !d || semFechamento} title={oculto ? 'Mostre os valores para exportar' : undefined} onClick={() => d && T && baixarXlsx(nome, planilhaFechamento(lista, T, obs))}>Excel</Botao>}
+          {aba === 'fechamento' && <Botao disabled={oculto || !d || semFechamento} title={oculto ? 'Mostre os valores para exportar' : undefined}
             onClick={() => d && T && baixarTabelaPdf(nome, { titulo: `Fechamento de produtividade · ${rotulo}`, subtitulo: `${intervalo(d.periodo)} · ${d.intervalo ? 'Intervalo personalizado' : rotuloStatus(d.fechamento?.status ?? 'aberto')}${filtrando ? ` · ${lista.length} consultor${lista.length === 1 ? '' : 'es'} filtrado${lista.length === 1 ? '' : 's'}` : ''} · gerado em ${quando(new Date().toISOString())}`, ...tabelaFechamento(lista, T), destacarUltima: true })}>PDF</Botao>}
-          {aba === 'fechamento' && <Botao disabled={oculto || !d} title={oculto ? 'Mostre os valores para exportar' : 'Um PDF de produtividade para cada consultor escolhido, para enviar a ele'} onClick={() => setRelatorios(true)}>PDFs por consultor</Botao>}
+          {aba === 'fechamento' && !consulta && <Botao disabled={oculto || !d || semFechamento} title={oculto ? 'Mostre os valores para exportar' : 'Um PDF de produtividade para cada consultor escolhido, para enviar a ele'} onClick={() => setRelatorios(true)}>PDFs por consultor</Botao>}
           {aba === 'fechamento' && <Botao variante="primario" disabled={oculto || !d || !lista.length} title={oculto ? 'Mostre os valores para gerar a imagem' : 'Resumo por consultor em imagem, para colar no e-mail do pagamento'} onClick={() => setImagem(true)}>Imagem para pagamento</Botao>}
         </div>
       </header>
-      <div className="segmentos" role="tablist" aria-label="Seções do fechamento">
+      {!consulta && <div className="segmentos" role="tablist" aria-label="Seções do fechamento">
         <button type="button" role="tab" aria-selected={aba === 'fechamento'} onClick={() => setAba('fechamento')}>Fechamento</button>
         <button type="button" role="tab" aria-selected={aba === 'historico'} onClick={() => { setHistInicial({}); setAba('historico'); }}>Histórico</button>
         <button type="button" role="tab" aria-selected={aba === 'indicadores'} onClick={() => setAba('indicadores')}>Indicadores</button>
-      </div>
+      </div>}
       {aba !== 'indicadores' && <div className="barra-filtros">
-        <EscolhaPeriodo periodos={periodos} valor={per} aoMudar={setPer} comIntervalo />
+        {consulta ? <EscolhaPeriodo periodos={fechados?.length ? (fechados.some(p => p.key === per) ? fechados : [...periodos.filter(p => p.key === per), ...fechados]) : periodos.filter(p => p.key === per)} valor={per} aoMudar={setPer} />
+          : <EscolhaPeriodo periodos={periodos} valor={per} aoMudar={setPer} comIntervalo />}
         {personalizado && <>
           <label className="periodo">De <input type="date" aria-label="De" value={ini} max={fim || undefined} onChange={e => setIni(e.target.value)} /></label>
           <label className="periodo">Até <input type="date" aria-label="Até" value={fim} min={ini || undefined} onChange={e => setFim(e.target.value)} /></label>
         </>}
-        {d && !personalizado && <Situacao status={d.fechamento?.status ?? 'aberto'} fechadoEm={d.fechamento?.fechado_em} por={d.fechamento?.fechado_por} />}
+        {d && !personalizado && !semFechamento && <Situacao status={d.fechamento?.status ?? 'aberto'} fechadoEm={d.fechamento?.fechado_em} por={d.fechamento?.fechado_por} />}
         {d?.fonte === 'historico' && <span className="pilula pilula-neutra" title="Atendimentos importados do Produtividade SK">histórico importado</span>}
-        {aba === 'fechamento' && d && <SelecaoMultipla ocultar rotulo="Consultores" opcoes={d.lista.map(o => ({ valor: o.usuario_id, rotulo: o.nome }))} sel={filtro.consultor} aoMudar={v => mudarFiltro({ consultor: v })} />}
+        {aba === 'fechamento' && d && !semFechamento && <SelecaoMultipla ocultar rotulo="Consultores" opcoes={d.lista.map(o => ({ valor: o.usuario_id, rotulo: o.nome }))} sel={filtro.consultor} aoMudar={v => mudarFiltro({ consultor: v })} />}
         {aba === 'fechamento' && filtrando && <button type="button" className="link" onClick={() => mudarFiltro({ consultor: [] })}>Limpar filtro</button>}
-        {aba === 'fechamento' && <label className="ajuda fin-marcar"><input type="checkbox" checked={semHoras} onChange={e => setSemHoras(e.target.checked)} /> Mostrar sem horas</label>}
+        {aba === 'fechamento' && !semFechamento && <label className="ajuda fin-marcar"><input type="checkbox" checked={semHoras} onChange={e => setSemHoras(e.target.checked)} /> Mostrar sem horas</label>}
         <span className="a-esquerda" />
-        {aba === 'fechamento' && fechado && !personalizado && <Botao carregando={gravando} onClick={reabrir}>Reabrir</Botao>}
-        {aba === 'fechamento' && d && !personalizado && <Botao variante="primario" carregando={gravando} onClick={fechar}>{fechado ? 'Atualizar fechamento' : 'Fechar período'}</Botao>}
+        {aba === 'fechamento' && fechado && !personalizado && !consulta && <Botao carregando={gravando} onClick={reabrir}>Reabrir</Botao>}
+        {aba === 'fechamento' && d && !personalizado && !consulta && <Botao variante="primario" carregando={gravando} onClick={fechar}>{fechado ? 'Atualizar fechamento' : 'Fechar período'}</Botao>}
       </div>}
       {aba !== 'indicadores' && erroInt && <p className="msg-erro" role="alert">{erroInt}</p>}
       {aba === 'indicadores' && <FechamentoIndicadores esc={esc} periodos={periodos} oculto={oculto} />}
       {aba === 'historico' && recorte && <FechamentoHistorico key={JSON.stringify(histInicial)} esc={esc} recorte={recorte} oculto={oculto} inicial={histInicial} aoMudar={c.recarregar} />}
       {aba === 'fechamento' && c.erro && <p className="msg-erro" role="alert">{c.erro}</p>}
-      {aba === 'fechamento' && recorte && !d && !c.erro && <div className="carregando-tela"><span className="giro" /> Calculando…</div>}
-      {aba === 'fechamento' && d && T && <>
+      {aba === 'fechamento' && recorte && !d && !c.erro && <div className="carregando-tela"><span className="giro" /> {consulta ? 'Abrindo…' : 'Calculando…'}</div>}
+      {semFechamento && d && <div className="vazio-tela" data-testid="fech-nao-fechado"><h2>Período ainda não fechado</h2>
+        <p>{d.periodo.label} não tem fechamento gravado{fechados?.length ? '' : ', e ainda não há nenhum período fechado'}. Os valores aparecem aqui depois que o período for fechado.</p></div>}
+      {aba === 'fechamento' && d && T && !semFechamento && <>
         {filtrando && <p className="ajuda" role="status" data-testid="fech-filtro">Filtro de consultores ligado: totais, Excel, PDF e imagem para pagamento consideram só os {lista.length} consultor{lista.length === 1 ? '' : 'es'} da lista. Fechar o período grava todos ({hm(d.T.t_tot)} h).</p>}
         <section className="indicadores" aria-label="Totais do período">
           <div className="indicador"><small>Horas no período</small><strong data-testid="fech-horas">{hm(T.t_tot)}</strong></div>
@@ -184,7 +199,7 @@ export function Fechamento() {
           <div className="indicador"><small>OS (Sankhya){T.outras ? ` · BP-MS ${hm(T.bp ?? 0)} · outras unidades ${hm(T.outras)}` : ''}</small><strong>{hm(T.o_tot)}</strong></div>
           <div className="indicador"><small>Valor total</small><strong data-testid="fech-valor">{reais(T.total, oculto)}</strong></div>
           <div className="indicador"><small>Meta da equipe</small><strong>{pct(T.meta)}</strong></div>
-          <div className="indicador"><small>Ajustes{T.ajN ? <> · <button type="button" className="link" onClick={verAjustes}>ver ajustes</button></> : null}</small><strong>{T.ajN}{T.aj ? <small> {T.aj > 0 ? '+' : ''}{hm(T.aj)}</small> : null}</strong></div>
+          <div className="indicador"><small>Ajustes{T.ajN && !consulta ? <> · <button type="button" className="link" onClick={verAjustes}>ver ajustes</button></> : null}</small><strong>{T.ajN}{T.aj ? <small> {T.aj > 0 ? '+' : ''}{hm(T.aj)}</small> : null}</strong></div>
         </section>
         {oculto && <p className="ajuda">Os valores estão ocultos. Use <strong>Mostrar valores</strong> quando estiver em um lugar reservado.</p>}
         {d.fechamento?.ilegivel && <p className="msg-erro" role="alert">O fechamento gravado deste período não pôde ser decifrado; feche de novo para regravar.</p>}
@@ -199,7 +214,7 @@ export function Fechamento() {
             <button type="button" aria-pressed={visao === 'pagamento'} onClick={() => setVisao('pagamento')}>Pagamento</button>
             <button type="button" aria-pressed={visao === 'origem'} onClick={() => setVisao('origem')}>Origem das horas</button>
           </div>
-          <small className="ajuda">{visao === 'pagamento' ? 'Horas consideradas e valor a pagar por consultor. Toque na linha para ver os atendimentos.' : 'De onde vieram as horas: planilha / app, OS do Sankhya e ajustes.'}</small>
+          <small className="ajuda">{visao === 'pagamento' ? `Horas consideradas e valor a pagar por consultor.${consulta ? '' : ' Toque na linha para ver os atendimentos.'}` : 'De onde vieram as horas: planilha / app, OS do Sankhya e ajustes.'}</small>
         </div>
         <div className="tabela-caixa fech-rolagem"><table className={`tabela fech-tabela fech-${visao}`} aria-label="Fechamento por consultor">
           {visao === 'pagamento' ? <thead>
@@ -215,8 +230,8 @@ export function Fechamento() {
               <th className="dir">Normais</th><th className="dir">Extras</th><th className="dir">Total h</th></tr></thead>}
           <tbody>
             {lista.map(o => (
-              <tr key={o.usuario_id} className="clicavel" tabIndex={0} onClick={() => setAberto(o.usuario_id)} onKeyDown={e => { if (e.key === 'Enter') setAberto(o.usuario_id); }}>
-                <td className="fech-nome"><strong>{o.nome}</strong> {o.reg === '—' ? <span className="pilula pilula-neutra" title="Sem período de remuneração que alcance o período">sem período</span> : <span className="pilula">{o.reg}</span>}
+              <tr key={o.usuario_id} {...(consulta ? {} : { className: 'clicavel', tabIndex: 0, onClick: () => setAberto(o.usuario_id), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter') setAberto(o.usuario_id); } })}>
+                <td className="fech-nome"><strong>{o.nome}</strong> {o.reg === '—' ? <span className="pilula pilula-neutra" title="Sem período de remuneração que alcance o período">sem período</span> : o.reg ? <span className="pilula">{o.reg}</span> : null}
                   {o.ajN > 0 && visao === 'pagamento' && <> <span className="pilula pilula-neutra" title={`${o.ajN} ajuste(s) de horas`}>ajuste {o.aj > 0 ? '+' : ''}{hm(o.aj)}</span></>}</td>
                 {visao === 'pagamento' ? <>
                   <td className="dir">{hm(o.t_hn)}</td><td className="dir">{o.t_he ? hm(o.t_he) : ''}</td><td className="dir fech-forte">{hm(o.t_tot)}</td>
@@ -224,7 +239,8 @@ export function Fechamento() {
                   <td className="dir">{reais(o.v_hn, oculto)}</td><td className="dir">{o.v_he ? reais(o.v_he, oculto) : ''}</td>
                   <td className="dir fech-forte fech-pagar">{reais(o.total, oculto)}{o.minimo && <> <span className="pilula pilula-neutra" title="A soma do período não passou do valor mínimo / fixo">mínimo</span></>}</td>
                   <td className="dir">{pct(o.meta)}</td>
-                  {!personalizado && <td className="fech-obs" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                  {!personalizado && consulta && <td className="fech-obs">{obs[o.usuario_id] ?? ''}</td>}
+                  {!personalizado && !consulta && <td className="fech-obs" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
                     <button type="button" className={`link${obs[o.usuario_id] ? ' fech-obs-tem' : ''}`} title={obs[o.usuario_id] || 'Sem OBS de bonificação / meta'}
                       aria-label={`OBS de ${o.nome}`} onClick={() => setObsDe({ id: o.usuario_id, nome: o.nome, texto: obs[o.usuario_id] ?? '' })}>{obs[o.usuario_id] ? '✎ OBS' : '+ OBS'}</button></td>}
                 </> : <>

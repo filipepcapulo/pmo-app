@@ -67,9 +67,10 @@ export const MODULOS: Modulo[] = [
   { id: 'meu-fechamento', titulo: 'Meu fechamento', area: 'relatorios', icone: 'relogio' },
   // V4 (0091): faturado × custo do escritório por período, cliente, projeto e consultor; só os papéis dono e rentabilidade
   { id: 'rentabilidade-geral', titulo: 'Rentabilidade geral', area: 'relatorios', icone: 'grafico', cofre: true, papeisCofre: ['dono', 'rentabilidade'] },
-  { id: 'financeiro', titulo: 'Acessos e Remuneração', area: 'financeiro', icone: 'cadeado', cofre: true },
-  // F4 (0075): fechamento do período 21–20 de todos; só os papéis dono e fechamento do cofre
-  { id: 'fechamento', titulo: 'Fechamento de produtividade', area: 'financeiro', icone: 'grafico', cofre: true, papeisCofre: ['dono', 'fechamento'] },
+  // 0122: o papel fechamento_consulta não tem nada para ver em Acessos e Remuneração
+  { id: 'financeiro', titulo: 'Acessos e Remuneração', area: 'financeiro', icone: 'cadeado', cofre: true, papeisCofre: ['dono', 'fechamento', 'rentabilidade'] },
+  // F4 (0075): fechamento do período 21–20 de todos; papéis dono e fechamento do cofre. 0122: fechamento_consulta entra só para ver o que já foi fechado
+  { id: 'fechamento', titulo: 'Fechamento de produtividade', area: 'financeiro', icone: 'grafico', cofre: true, papeisCofre: ['dono', 'fechamento', 'fechamento_consulta'] },
   // V13d-2: lançamentos do Experience pelas tarefas (módulo 02 da Central); começa em simulação
   { id: 'sync-experience', titulo: 'Sync com o Experience', area: 'sistema', icone: 'seta', permissao: 'sync_experience.gerenciar' },
   // 0076: status do espelho com o ClickUp (modos do sync, filas e itens parados); só leitura

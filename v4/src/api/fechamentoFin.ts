@@ -40,6 +40,10 @@ export interface FechamentoPeriodo {
   obs?: Record<string, string>;
   /** intervalo personalizado: não é período de fechamento (sem fechar, reabrir nem OBS) */
   intervalo?: boolean;
+  /** consulta do papel `fechamento_consulta` (0122): é o snapshot gravado no fechamento, nunca o cálculo ao vivo */
+  so_fechado?: boolean;
+  /** períodos já fechados, do mais novo para o mais antigo (só na consulta) */
+  fechados?: Periodo[];
 }
 export interface CelulaInd { periodo: number; usuario_id: string; cat: 'prod' | 'com' | 'int'; orig: 'OS' | 'Planilha'; min: number; valor: number; n: number }
 export interface Indicadores { periodos: Periodo[]; celulas: CelulaInd[]; consultores: { id: string; nome: string }[]; ilegiveis: number }
@@ -68,6 +72,8 @@ export const fech = {
     return 'periodo' in r ? chamar<FechamentoPeriodo>('fechamento', esc, { periodo: r.periodo, ...extra })
       : chamar<FechamentoPeriodo>('fechamento_intervalo', esc, { ini: r.ini, fim: r.fim, ...extra });
   },
+  /** Só o que está fechado (papel `fechamento_consulta`): período aberto ou reaberto volta sem valores. */
+  fechado: (esc: string, periodo: number) => chamar<FechamentoPeriodo>('fechamento_fechado', esc, { periodo }),
   obs: (esc: string, d: { periodo: number; usuario_id: string; texto: string }) => chamar<{ ok: true }>('obs_salvar', esc, { dados: d }),
   indicadores: (esc: string, de: number, ate: number) => chamar<Indicadores>('indicadores', esc, { de, ate }),
   ajustar: (esc: string, d: { apontamento_id: string; hn?: number; he?: number; obs?: string; remover?: boolean }) => chamar<{ ok: true }>('ajuste_salvar', esc, { dados: d }),
@@ -118,6 +124,11 @@ export const pct = (v: number | null | undefined) => (v === null || v === undefi
 /** Valores hora aplicados nas horas normais ("R$ 100,00 · R$ 40,00 int."). */
 export const textoTaxas = (o: { taxas?: Taxa[] }, oculto = false) =>
   (o.taxas ?? []).map(t => reais(t.vh, oculto) + (t.int ? ' int.' : '')).join(' · ');
+/** Papéis do cofre que abrem a tela de Fechamento: `completo` calcula, ajusta e fecha; `consulta` só vê o que já foi fechado. */
+export function acessoFechamento(papeis: readonly string[] | null | undefined): 'completo' | 'consulta' | null {
+  const p = papeis ?? [];
+  return p.includes('dono') || p.includes('fechamento') ? 'completo' : p.includes('fechamento_consulta') ? 'consulta' : null;
+}
 export const rotuloStatus = (s: string) => (s === 'fechado' ? 'Fechado' : s === 'reaberto' ? 'Reaberto' : 'Aberto');
 export const ROTULO_CAT = { prod: 'Produtiva', com: 'Apoio comercial', int: 'Interna' } as const;
 

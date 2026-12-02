@@ -10,6 +10,8 @@ No menu (☰): **Financeiro › Fechamento de produtividade**.
 
 O módulo só aparece para quem tem o papel **Dono** ou **Fechamento** no cofre financeiro. Admin e GP não entram por serem Admin ou GP, e o papel Rentabilidade sozinho também não.
 
+O papel **Consulta do fechamento** abre a mesma tela só para olhar: mostra apenas os períodos **já fechados**, com os valores gravados no fechamento (horas, valor hora, total a pagar e OBS), e permite Mostrar valores, Excel, PDF e Imagem para pagamento. Quem tem só esse papel não vê período aberto ou reaberto, atendimentos, ajustes, Histórico, Indicadores nem intervalo personalizado, e não fecha, não reabre e não grava OBS. Também não vê **Acessos e Remuneração**. Quem concede é o Dono, em **Acessos e Remuneração › Acessos**.
+
 Quem abre o endereço sem o papel vê **Sem acesso**, com o link para **Meu fechamento**, onde cada pessoa consulta só o próprio.
 
 Cada consulta a esta tela fica registrada no cofre (quem e quando, sem valores).
@@ -136,7 +138,8 @@ Períodos antigos podem trazer a marca **histórico importado**: os atendimentos
 
 | Mensagem | O que fazer |
 | --- | --- |
-| **Sem acesso** | Falta o papel Dono ou Fechamento. Peça ao Dono do cofre |
+| **Sem acesso** | Falta o papel Dono, Fechamento ou Consulta do fechamento. Peça ao Dono do cofre |
+| **Período ainda não fechado** | Aparece para o papel Consulta do fechamento quando o período escolhido está aberto ou foi reaberto. Os valores voltam quando ele for fechado |
 | "Informe as horas como 2:30 ou 2,5." | Corrija o formato das horas do ajuste |
 | "A observação é obrigatória para alterar as horas consideradas." | Escreva o motivo do ajuste |
 | "este período não está fechado" | Só dá para reabrir um período fechado. Recarregue a tela |

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  descontoRetroativo, erroIntervalo, filtrarConsultores, filtrarHistorico, hm, minutosDe, NAO_CONSIDERAR, obsAjusteValida, pct, periodoDaChave, periodoDe, periodoEncerrado, planilhaFechamento, planilhaHistorico, planilhaIndicadores, planilhaMeu, resumoIndicadores, rotuloStatus, tabelaFechamento, textoTaxas, totaisDe, totaisHistorico, ultimosPeriodos, visiveis,
+  acessoFechamento, descontoRetroativo, erroIntervalo, filtrarConsultores, filtrarHistorico, hm, minutosDe, NAO_CONSIDERAR, obsAjusteValida, pct, periodoDaChave, periodoDe, periodoEncerrado, planilhaFechamento, planilhaHistorico, planilhaIndicadores, planilhaMeu, resumoIndicadores, rotuloStatus, tabelaFechamento, textoTaxas, totaisDe, totaisHistorico, ultimosPeriodos, visiveis,
   type Indicadores, type LinhaFech, type ResumoFech, type TotaisFech,
 } from './fechamentoFin';
-import { textoLog } from './financeiro';
+import { PAPEIS_FIN, rotuloPapel, textoLog } from './financeiro';
 import { gerarXlsx } from '../util/xlsx';
 
 const o = (p: Partial<ResumoFech>): ResumoFech => ({ usuario_id: 'a', nome: 'Ana', reg: 'PJ', vh: 100, vhi: 0, fixo: 0, metaH: 154, p_hn: 0, p_he: 0, p_tot: 0, o_hn: 600, o_he: 0, o_tot: 600,
@@ -133,5 +133,22 @@ describe('filtro de consultores do fechamento (4.33.0)', () => {
     expect(totaisDe([ana, bpms]).meta).toBeCloseTo(10 / 154);
     expect(totaisDe([]).meta).toBeNull();
     expect(totaisDe([]).pPlan).toBe(0);
+  });
+});
+
+describe('acesso à tela de Fechamento (4.34.0, 0122)', () => {
+  it('dono e fechamento têm a tela completa; fechamento_consulta só a consulta do que foi fechado; os demais ficam fora', () => {
+    expect(acessoFechamento(['dono'])).toBe('completo');
+    expect(acessoFechamento(['fechamento'])).toBe('completo');
+    expect(acessoFechamento(['fechamento_consulta'])).toBe('consulta');
+    // quem também tem o papel completo não cai no modo consulta
+    expect(acessoFechamento(['fechamento_consulta', 'fechamento'])).toBe('completo');
+    expect(acessoFechamento(['rentabilidade'])).toBeNull();
+    expect(acessoFechamento([])).toBeNull();
+    expect(acessoFechamento(null)).toBeNull();
+  });
+  it('o papel novo tem rótulo e ajuda na lista de papéis do cofre', () => {
+    expect(rotuloPapel('fechamento_consulta')).toBe('Consulta do fechamento');
+    expect(PAPEIS_FIN.map(p => p.valor)).toEqual(['dono', 'fechamento', 'fechamento_consulta', 'rentabilidade']);
   });
 });

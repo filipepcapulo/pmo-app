@@ -1,2 +1,2 @@
 // Versão da PWA v3 (aparece no rodapé do menu e vai junto em cada erro registrado).
-export const VERSAO = '4.34.0';
+export const VERSAO = '4.35.0';

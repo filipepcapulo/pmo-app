@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarResposta, estadoSla, etapaSugerida, extratoChamado, faltasChamado, prioridadeMatriz, slaDaLinha, type Chamado, type ChamadoLinha, type FichaChamado, type FormChamado } from './chamados';
+import { aplicarResposta, estadoSla, etapaSugerida, extratoChamado, faltasChamado, prioridadeMatriz, ROTULO_OS_CHAMADO, slaDaLinha, type Chamado, type ChamadoLinha, type FichaChamado, type FormChamado } from './chamados';
 
 const form: FormChamado = { cliente_id: 'c', projeto_id: '', titulo: 'Nota não contabiliza', tipo: 'Dúvida / orientação', etapa: 'Atendimento avulso', descricao: 'x'.repeat(50), passos: '',
   esperado: 'Contabilizar a nota', ambiente: 'Produção', abrangencia: 'Um usuário', impacto: 'alto', urgencia: 'alta', solicitante: 'Joana', contato: '67 9999', origem: 'WhatsApp', ticket: '',
@@ -10,6 +10,10 @@ const linha = (o: Partial<ChamadoLinha> = {}): ChamadoLinha => ({ id: 'c', versa
 const AGORA = Date.parse('2026-11-03T13:30:00Z');
 
 describe('chamado: regras', () => {
+  it('a OS da abertura do chamado tem rótulo próprio, diferente do apontamento de OS (0127)', () => {
+    expect(ROTULO_OS_CHAMADO).toBe('OS SD/Indústria');
+    expect(ROTULO_OS_CHAMADO).not.toMatch(/OS Sankhya/i);
+  });
   it('matriz impacto × urgência igual à do banco', () => {
     expect(prioridadeMatriz('alto', 'alta')).toBe('urgente');
     expect(prioridadeMatriz('alto', 'baixa')).toBe('normal');

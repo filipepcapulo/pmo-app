@@ -50,7 +50,7 @@ Toque em **+ Chamado**. O formulário tem quatro partes; preencha tudo o que a t
 - **Cliente** (obrigatório). O chamado entra como subdemanda de "Atendimento Avulso da Base" do cliente. Se o cliente ainda não tiver essa demanda ou o projeto Avulso, o app cria.
 - **Projeto Avulso**: só aparece quando o cliente tem mais de um.
 - **Solicitante (usuário no cliente)** e **Contato do solicitante** (telefone, WhatsApp ou e-mail).
-- **Origem**. Se a origem for Service Desk, o **Nº do ticket** é obrigatório. **OS Sankhya** é opcional.
+- **Origem**. Se a origem for Service Desk, o **Nº do ticket** é obrigatório. **OS SD/Indústria** é opcional: é a OS do Service Desk ou da indústria ligada ao chamado. Ela não é o apontamento de OS do consultor e não trava a tarefa.
 
 ### 2 · Demanda
 

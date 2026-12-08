@@ -160,6 +160,10 @@ export function prioridadeMatriz(impacto: string, urgencia: string): string {
   return urgencia === 'alta' ? 'normal' : 'baixa';
 }
 
+/** 0127 (4.35.0): a OS informada na abertura do chamado (campo `os_sankhya`, nome interno antigo) é a do Service Desk / indústria.
+ *  No ClickUp vai no campo "OS SD/Indústria"; "OS Sankhya" é só o apontamento de OS do consultor. */
+export const ROTULO_OS_CHAMADO = 'OS SD/Indústria';
+
 export interface FormChamado {
   cliente_id: string; projeto_id: string; titulo: string; tipo: string; etapa: string; descricao: string; passos: string; esperado: string; ambiente: string; abrangencia: string;
   impacto: string; urgencia: string; solicitante: string; contato: string; origem: string; ticket: string; os_sankhya: string; forma_atendimento: string; prazo: string;

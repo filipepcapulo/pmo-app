@@ -7,7 +7,7 @@ import { chamV4, destinosDe, exigenciaDoMovimento, textoTriado, type Local } fro
 import { AlocarAgenda } from '../componentes/AlocarAgenda';
 import { PilulaEtapa, PilulaLocal, PilulaResp, PilulaStatus } from '../componentes/Pilulas';
 import { ChamadosPortal } from '../componentes/ChamadosPortal';
-import { aplicarResposta, CANAIS, cham, dataHoraBr, estadoSla, extratoChamado, FILAS, IMPACTOS, prioridadeMatriz, rotuloCanal, rotuloFila, rotuloForma, rotuloSituacao, TIPOS, URGENCIAS, type FichaChamado, type OpcoesChamado } from '../api/chamados';
+import { aplicarResposta, CANAIS, cham, dataHoraBr, estadoSla, extratoChamado, FILAS, IMPACTOS, prioridadeMatriz, rotuloCanal, rotuloFila, rotuloForma, rotuloSituacao, ROTULO_OS_CHAMADO, TIPOS, URGENCIAS, type FichaChamado, type OpcoesChamado } from '../api/chamados';
 import { data, horas } from '../api/cadastros';
 import { PRIORIDADES, rotuloPrioridade } from '../api/execucao';
 import { Anexos } from '../componentes/Anexos';
@@ -284,7 +284,7 @@ export function ChamadoTela({ id, aoRenomear }: { id: string; aoRenomear: (t: st
           <div><dt>Tipo</dt><dd>{ch.tipo ?? '—'}</dd></div>
           <div><dt>Categoria</dt><dd>{ch.categoria ?? '—'}</dd></div>
           <div><dt>Solicitante</dt><dd>{ch.solicitante ?? '—'}{ch.contato ? ` · ${ch.contato}` : ''}</dd></div>
-          <div><dt>Origem</dt><dd>{[ch.origem, ch.ticket && `Ticket #${ch.ticket}`, ch.os_sankhya && `OS ${ch.os_sankhya}`].filter(Boolean).join(' · ') || '—'}</dd></div>
+          <div><dt>Origem</dt><dd>{[ch.origem, ch.ticket && `Ticket #${ch.ticket}`, ch.os_sankhya && `${ROTULO_OS_CHAMADO} ${ch.os_sankhya}`].filter(Boolean).join(' · ') || '—'}</dd></div>
           <div><dt>Ambiente</dt><dd>{ch.ambiente ?? '—'}</dd></div>
           <div><dt>Afetados</dt><dd>{ch.abrangencia ?? '—'}</dd></div>
           <div><dt>Atendimento</dt><dd>{rotuloForma(ch.forma_atendimento)}</dd></div>

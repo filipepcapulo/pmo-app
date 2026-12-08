@@ -2,7 +2,7 @@
 // do cliente (o banco cria o projeto Avulso e essa demanda se faltarem) e depois sobe os anexos
 // nela (assim vão para o ClickUp). Rascunho salvo neste navegador; o mesmo id de operação protege contra clique repetido.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ABRANGENCIAS, AMBIENTES, cham, etapaChamadoSugerida, faltasChamado, FORMAS, IMPACTOS, prioridadeMatriz, TIPOS, URGENCIAS, type FormChamado as Dados, type OpcoesChamado } from '../api/chamados';
+import { ABRANGENCIAS, AMBIENTES, cham, etapaChamadoSugerida, faltasChamado, FORMAS, IMPACTOS, prioridadeMatriz, ROTULO_OS_CHAMADO, TIPOS, URGENCIAS, type FormChamado as Dados, type OpcoesChamado } from '../api/chamados';
 import { novaOperacao } from '../api/cliente';
 import { enviarAnexo, rotuloPrioridade } from '../api/execucao';
 import { hojeIso } from '../api/projeto';
@@ -90,7 +90,7 @@ export function FormChamado({ opcoes, aoFechar, aoGravar }: { opcoes: OpcoesCham
         <EscolhaChips rotulo="Origem" obrigatorio valor={f.origem} aoMudar={v => mudar({ origem: v })} opcoes={opcoes.origens.map(o => ({ valor: o, rotulo: o }))} ajuda={falta('origem') ?? undefined} />
         <div className="duas-col">
           <Campo rotulo="Nº do ticket" obrigatorio={/service desk/i.test(f.origem)} valor={f.ticket} erro={falta('ticket')} aoMudar={v => mudar({ ticket: v })} inputMode="numeric" maxLength={60} />
-          <Campo rotulo="OS Sankhya" valor={f.os_sankhya} aoMudar={v => mudar({ os_sankhya: v })} inputMode="numeric" maxLength={60} />
+          <Campo rotulo={ROTULO_OS_CHAMADO} valor={f.os_sankhya} aoMudar={v => mudar({ os_sankhya: v })} inputMode="numeric" maxLength={60} />
         </div>
 
         <h3 className="secao">2 · Demanda</h3>
